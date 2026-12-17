@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoidTube Studio Lite session</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+    canvas { display: block; }
+    #error {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; margin: 0; color: #ffd7d7; font: 14px/1.4 system-ui, sans-serif; text-align: center;
+      background: #17171fee;
+    }
+    #error[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <p id="error" hidden></p>
+  <script src="/vendor/live2dcubismcore.min.js"></script>
+  <script type="module" src="/src/viewer.ts"></script>
+</body>
+</html>

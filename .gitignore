@@ -1,0 +1,7 @@
+node_modules/
+models/
+dist/
+src-tauri/target/
+src-tauri/gen/
+# fetched by vite.config.ts (Live2D Cubism Core, MediaPipe wasm and face model)
+public/vendor/

@@ -1,0 +1,224 @@
+/* neutral palette: light by default, dark when the OS is dark or when data-theme says so */
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --card: #fff;
+  --text: #1f2328;
+  --muted: #6b7075;
+  --line: #e6e6e6;
+  --field: #fafafa;
+  --field-border: #d6d6d6;
+  --field-active: #fff;
+  --solid: #1f2328;
+  --solid-hover: #3b4048;
+  --on-solid: #fff;
+  --knob: #d6d6d6;
+  --overlay: rgb(255 255 255 / 0.93);
+  --ring: 0 0 0 0.125rem rgb(31 35 40 / 0.2);
+  --r: 0.25rem;
+  --pad: 0.5rem 0.75rem;
+}
+:root[data-theme='light'] { color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #111213;
+    --card: #181a1b;
+    --text: #e6e6e6;
+    --muted: #9aa0a6;
+    --line: #2a2c2e;
+    --field: #1c1e20;
+    --field-border: #34373a;
+    --field-active: #202224;
+    --solid: #e6e6e6;
+    --solid-hover: #fff;
+    --on-solid: #111213;
+    --knob: #3a3d40;
+    --overlay: rgb(17 18 19 / 0.93);
+    --ring: 0 0 0 0.125rem rgb(230 230 230 / 0.25);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111213;
+  --card: #181a1b;
+  --text: #e6e6e6;
+  --muted: #9aa0a6;
+  --line: #2a2c2e;
+  --field: #1c1e20;
+  --field-border: #34373a;
+  --field-active: #202224;
+  --solid: #e6e6e6;
+  --solid-hover: #fff;
+  --on-solid: #111213;
+  --knob: #3a3d40;
+  --overlay: rgb(17 18 19 / 0.93);
+  --ring: 0 0 0 0.125rem rgb(230 230 230 / 0.25);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  display: flex;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+/* controls default to the UA font instead of the document font unless told to inherit */
+button, select, input { font: inherit; color: inherit; }
+
+#panel {
+  width: 260px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+}
+#panel h1 { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.hint { margin: 0; font-size: 0.875rem; color: var(--muted); }
+
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; color: var(--muted); }
+.field.small { font-size: 0.75rem; }
+.field.small select { width: auto; align-self: flex-start; padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+select, input[type='text'], input[type='number'] {
+  width: 100%;
+  padding: var(--pad);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  background: var(--field);
+  color: var(--text);
+  transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+select:focus, input[type='text']:focus, input[type='number']:focus {
+  border-color: var(--text);
+  background: var(--field-active);
+  box-shadow: var(--ring);
+  outline: none;
+}
+#session-url { font-size: 0.75rem; }
+.row { display: flex; align-items: center; gap: 0.5rem; }
+.row input[type='range'] { flex: 1; min-width: 0; accent-color: var(--text); }
+/* no up/down spinners: the range slider beside it does the stepping */
+#scale-value {
+  width: 54px;
+  appearance: textfield;
+  -webkit-appearance: none;
+}
+#scale-value::-webkit-inner-spin-button,
+#scale-value::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* quiet button: outlined until hovered */
+button {
+  padding: var(--pad);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+button:hover:not(:disabled) { background: var(--field); }
+button:focus { outline: none; box-shadow: var(--ring); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+#file, #reset-position, #settings-toggle {
+  align-self: flex-start;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+/* settings live at the bottom of the panel; the toggle stays below them */
+#settings-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+#settings { display: flex; flex-direction: column; gap: 0.75rem; }
+#settings-toggle[aria-expanded='true'] { border-color: var(--solid); }
+
+#models { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+#models li { display: flex; gap: 0.25rem; }
+#models button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#models button.active { border-color: var(--solid); background: var(--solid); color: var(--on-solid); }
+#models button.delete { flex: none; border-color: transparent; color: var(--muted); }
+
+/* primary action: the one solid button that starts the thing people came for */
+#session { border-color: var(--solid); background: var(--solid); color: var(--on-solid); font-weight: 600; }
+#session:hover:not(:disabled) { background: var(--solid-hover); }
+/* while a session runs the same button stops it, so it goes back to an outline */
+body.session #session { border-color: var(--field-border); background: transparent; color: var(--text); }
+body.session #session:hover:not(:disabled) { background: var(--field); }
+
+/* checkbox drawn as a switch: the input itself is the track, ::after is the knob */
+.switch { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.switch input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--knob);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.switch input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s, background-color 0.2s;
+}
+.switch input:checked { background: var(--solid); }
+.switch input:checked::after { transform: translateX(14px); background: var(--on-solid); }
+.switch input:focus-visible { box-shadow: var(--ring); }
+
+#preview { width: 100%; border: 1px solid var(--line); border-radius: var(--r); transform: scaleX(-1); }
+#status { margin: 0; color: var(--muted); white-space: pre-wrap; }
+
+#view { position: relative; flex: 1; min-width: 0; }
+#stage { display: block; }
+/* the session page is the only visible model while a session runs */
+body.session #stage, body.session #setup { visibility: hidden; }
+#session-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+#setup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--overlay);
+}
+#setup pre, code { background: var(--field); padding: 0.125rem 0.375rem; border-radius: var(--r); }
+#setup pre { padding: 0.5rem 0.75rem; overflow: auto; }
+a { color: inherit; }

@@ -1,0 +1,35 @@
+{
+  "name": "voidtube-studio-lite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lightweight Live2D model viewer that streams to OBS without eating your device.",
+  "license": "MIT",
+  "author": "aprizaprasetio (https://github.com/aprizaprasetio)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aprizaprasetio/vtube-studio-lite.git"
+  },
+  "homepage": "https://github.com/aprizaprasetio/vtube-studio-lite#readme",
+  "type": "module",
+  "scripts": {
+    "start": "tauri dev",
+    "dev": "vite",
+    "build": "vite build",
+    "tauri": "tauri",
+    "lint": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.14",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "pixi-live2d-display": "^0.4.0",
+    "pixi.js": "^6.5.10"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoidTube Studio Lite</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <aside id="panel">
+    <h1>VoidTube Studio Lite</h1>
+    <p class="hint">Live2D on your stream, light on your device. Drop a VTube Studio model anywhere, or pick one</p>
+    <button id="file" type="button">Choose a ZIP File</button>
+    <ul id="models"></ul>
+    <label class="switch"><input id="tracking" type="checkbox" /> Face tracking</label>
+    <label id="camera-field" class="field" hidden>Camera<select id="camera"></select></label>
+    <label class="switch"><input id="preview-toggle" type="checkbox" checked /> Camera preview</label>
+    <video id="preview" muted playsinline hidden></video>
+    <label class="switch"><input id="mic" type="checkbox" /> Mouth</label>
+    <label id="audio-field" class="field" hidden>Microphone<select id="audio"></select></label>
+    <label class="field">Scale<select id="preset">
+      <option value="full">Full body</option>
+      <option value="half">Half body</option>
+      <option value="bust">Bust up</option>
+      <option value="custom">Custom</option>
+    </select></label>
+    <div id="scale-field" class="field" hidden>Custom scale
+      <div class="row">
+        <input id="scale" type="range" min="20" max="300" value="100" />
+        <input id="scale-value" type="number" min="20" max="300" value="100" />
+      </div>
+    </div>
+    <p class="hint">Drag the model to move it.</p>
+    <button id="reset-position" type="button" hidden>Reset position</button>
+    <button id="session" type="button">Start web session</button>
+    <input id="session-url" type="text" readonly hidden />
+
+    <p id="status"></p>
+    <div id="settings-dock">
+      <div id="settings" hidden>
+        <label class="field small">Theme<select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label>
+        <label class="field small">GPU<select id="gpu">
+          <option value="auto">Auto</option>
+          <option value="integrated">Integrated graphics</option>
+          <option value="dedicated">Dedicated GPU (e.g. RTX)</option>
+        </select></label>
+        <p class="hint">Changing GPU restarts the app.</p>
+      </div>
+      <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+    </div>
+  </aside>
+  <main id="view">
+    <canvas id="stage"></canvas>
+    <p id="session-note" class="hint" hidden>Model hidden while the session runs. Stop the session to see it again.</p>
+    <div id="setup" hidden>
+      <h2>Live2D Cubism Core is missing</h2>
+      <p>It is proprietary, so it is not bundled. Download <code>live2dcubismcore.min.js</code> from the
+        <a href="https://www.live2d.com/en/sdk/download/web/" target="_blank" rel="noreferrer">Cubism SDK for Web</a>
+        and place it at:</p>
+      <pre>public/vendor/live2dcubismcore.min.js</pre>
+      <p>Then restart the app (<code>bun run dev</code> fetches it automatically).</p>
+    </div>
+  </main>
+  <script src="/vendor/live2dcubismcore.min.js"></script>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
