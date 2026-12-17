@@ -8,11 +8,30 @@ Desktop viewer for Live2D Cubism `.zip` models exported for VTube Studio. Open a
 
 Product spec: [`docs/spec.md`](docs/spec.md). Internals: [`docs/architecture.md`](docs/architecture.md).
 
-## Requirements
+## Download
+
+Grab the installer for your OS from [Releases](https://github.com/aprizaprasetio/vtube-studio-lite/releases):
+
+- **Windows** — `.exe` (NSIS installer) or `.msi`
+- **macOS** — universal `.dmg` (Apple silicon and Intel)
+- **Linux** — `.AppImage` (make it executable, then run it) or `.deb` (Debian/Ubuntu)
+
+Builds are unsigned: Windows SmartScreen and macOS Gatekeeper may show a warning
+until code signing is set up.
+
+## System requirements
+
+- **Windows** 10/11 (x64) with WebView2 (preinstalled)
+- **macOS** 10.13+ (Apple silicon or Intel)
+- **Linux** x64 with WebKitGTK 4.1 (Ubuntu 22.04+, Debian 12+)
+- A WebGL2-capable GPU
+- Optional: webcam for face tracking, microphone for mouth sync
+
+## Build requirements
 
 - [Bun](https://bun.sh) 1.3+
 - Rust toolchain (stable)
-- Windows: WebView2 (preinstalled on Windows 10/11)
+- Windows: WebView2
 - Linux: WebKitGTK 4.1 development packages
 - macOS: Xcode command line tools
 
