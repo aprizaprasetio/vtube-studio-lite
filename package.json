@@ -32,5 +32,8 @@
     "@types/bun": "^1.4.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"
+  },
+  "overrides": {
+    "gh-pages": "^6.0.0"
   }
 }
