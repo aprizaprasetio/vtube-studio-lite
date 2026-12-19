@@ -38,7 +38,7 @@ pub fn bind() -> Result<tiny_http::Server, String> {
 }
 
 pub fn viewer_url(app: &tauri::AppHandle, model_id: &str, preset: &str) -> String {
-    // in dev the viewer is served by Vite (which proxies /api, /files and /params to this server)
+    // in dev Vite serves the viewer and proxies /api, /files and /params here
     #[cfg(dev)]
     let origin = app
         .config()

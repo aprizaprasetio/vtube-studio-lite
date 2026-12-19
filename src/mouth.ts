@@ -6,7 +6,7 @@ export interface Microphone {
 
 const START_TIMEOUT_MS = 10000;
 
-// Quiet speech sits around 0.02–0.1 RMS; gate room noise, then stretch the rest to 0..1.
+// Quiet speech sits around 0.02 to 0.1 RMS; gate room noise, then stretch the rest to 0..1.
 export function levelFromRms(rms: number): number {
   return Math.min(1, Math.max(0, (rms - 0.01) * 12));
 }
@@ -31,7 +31,7 @@ async function openMicrophone(deviceId?: string): Promise<MediaStream> {
   }
 }
 
-// Drives the mouth from microphone loudness. Runs fully locally; nothing is recorded.
+// Drives the mouth from microphone loudness. Runs fully locally; it records nothing.
 export async function startMicrophone(
   onLevel: (level: number) => void,
   audioDeviceId?: string,

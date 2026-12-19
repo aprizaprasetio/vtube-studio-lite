@@ -9,6 +9,7 @@ How VoidTube Studio Lite is put together. For the product-level view see
 | --- | --- |
 | Shell | Tauri 2 (Rust), one app window |
 | UI / render | TypeScript + Vite, PIXI 6 and `pixi-live2d-display` (Cubism 4) |
+| Renderer (experimental) | `src-tauri/wasm/`: Ayagami 0.2 compiled to WebGL2 wasm, opt in with `?engine=wasm` |
 | Tracking | `@mediapipe/tasks-vision` `FaceLandmarker` (webcam) |
 | Mouth | Web Audio `AnalyserNode` RMS (microphone) |
 | Session output | `tiny_http` loopback server in Rust; the viewer page runs in the browser source |
@@ -37,6 +38,23 @@ flowchart LR
 The app is the only writer of parameters; the session page is a read-only
 display.
 
+## Experimental Rust renderer
+
+`src-tauri/wasm/` renders the session page when the URL has `engine=wasm`. It is
+a `wasm32` workspace member; `default-members` keeps `cargo build` and
+`tauri build` on the desktop app.
+
+- `src/engine.ts` fetches the model files, calls `Engine.load`, and applies
+  `placement()` framing.
+- `Engine` draws with wgpu's WebGL2 backend and clears to transparent.
+  `src-tauri/wasm/src/lib.rs` tests the screen to clip conversion.
+- Parameters come from `/params`, same as the PIXI viewer.
+- Build with `bun run wasm` (needs the wasm target and `wasm-bindgen-cli`
+  0.2.130). `public/wasm/` is gitignored.
+- Ayagami 0.2 has no motions, expressions, pose or physics yet, and the app
+  window still uses PIXI, so `live2dcubismcore.min.js` must stay in
+  `public/vendor/`.
+
 ## Model import pipeline
 
 `src-tauri/src/models.rs`:
@@ -58,7 +76,7 @@ Storage layout:
 ```
 <app data dir>/models/
   <slug>-<millis>/
-    .meta.json          # metadata; `url` is filled in when listed
+    .meta.json          # metadata; the app fills in `url` when listing
     <model files>       # re-rooted at the model folder
 ```
 
@@ -71,17 +89,24 @@ App data directory: `%APPDATA%\com.voidtube.viewer` (Windows),
 - `src/params.ts` maps MediaPipe output to standard Cubism 4 parameters.
   Landmarks give head pose (`measurePose`), blendshapes give eyes, brows and
   mouth (`poseToParams`). Signs assume a mirrored selfie view.
-- `src/main.ts` keeps one `current` record — the app's single source of truth:
+- `src/main.ts` keeps one `current` record, and each source writes its own
+  values into it:
   - face tracking writes the tracked parameters (smoothed), after a 20-frame
     neutral baseline so "looking forward" means neutral;
   - the pointer fills `ParamEyeBallX/Y` and, when tracking is off, the head and
     body angle (`ParamAngleX/Y/Z`, `ParamBodyAngleX`);
   - the microphone owns `ParamMouthOpenY` while it runs.
-- Parameters are applied to the in-app model in `afterMotionUpdate` (after
-  motions, before the draw) and serialized to the session every 33 ms.
+- The app applies parameters to the in-app model in `afterMotionUpdate` (after
+  motions, before the draw) and writes them to the session every 33 ms. While
+  the webcam drives the eyes, the app pauses the model's built-in blink (and
+  resumes it when tracking stops); otherwise it would overwrite
+  `ParamEyeLOpen/ROpen` after the app applies the tracked values. Stopping
+  tracking also returns the mouth and brows to rest so the model does not hold
+  the last expression.
 - `src/viewer.ts` polls `/params` every 33 ms and applies the same values in its
   own `afterMotionUpdate`, so both renderers stay in sync without the browser
-  source reading the devices.
+  source reading the devices. It pauses its own eye blink whenever the payload
+  carries tracked eye values.
 
 `src/presets.ts` holds the framing math: `scale = min(screen / model) * zoom`,
 centered horizontally, vertically offset by `anchorY`, then multiplied by the
@@ -91,8 +116,8 @@ custom scale (only for the `custom` preset) and shifted by the drag offsets
 ## Session server
 
 `src-tauri/src/session.rs`, one thread per session, bound to `127.0.0.1:7373`.
-Binds loopback only, retrying for ~1 s because stopping a session releases the
-socket asynchronously.
+It binds loopback only and retries for ~1 s because stopping a session releases
+the socket asynchronously.
 
 | Route | Purpose |
 | --- | --- |
@@ -105,34 +130,39 @@ Notes:
 
 - There are no write routes. The app pushes a snapshot through the Tauri command
   `push_session_params` into a `Mutex<Snapshot>`; the server only reads it.
-- In dev, the viewer page comes from Vite (`devUrl`) and Vite proxies `/api`,
-  `/files` and `/params` to `127.0.0.1:7373`. In packaged builds the session
-  server serves the page and assets itself.
+- In dev, Vite (`devUrl`) serves the viewer page and proxies `/api`, `/files`
+  and `/params` to `127.0.0.1:7373`. In packaged builds the session server
+  serves the page and assets itself.
 - `start_session` validates the model id, refuses a second session, and returns
   the viewer URL. `stop_session` unblocks and drops the server.
 
 ## App window and protocol
 
-`src-tauri/src/lib.rs` registers the `voidtube` URI scheme, served at
+The shell builds for desktop only. The lib is an `rlib` with no mobile entry
+point, and `capabilities/default.json` lists Linux, macOS and Windows.
+
+`src-tauri/src/lib.rs` registers the `voidtube` URI scheme, reachable at
 `http://voidtube.localhost` on Windows and `voidtube://localhost` elsewhere.
 `/files/<id>/<path>` resolves through `models::model_file`, which validates the
 id (alphanumeric and `-`) and every path segment (no empty, `.`, `..`, `\` or
 NUL) and only serves existing files under the models directory.
 
-The main window is created in the `setup` hook (`create_main_window`) rather
-than from `tauri.conf.json`, so on Windows it can pass WebView2
+`create_main_window` builds the main window in the `setup` hook instead of
+`tauri.conf.json`, so on Windows it can pass WebView2
 `additional_browser_args` from the saved GPU mode (`<app data dir>/gpu.txt`):
 `--force_low_power_gpu` for Integrated graphics, `--force-high-performance-gpu`
-for Dedicated GPU, and neither for Auto. WebGL `powerPreference` is also passed
-to PIXI on every platform. Changing the mode in the UI calls `set_gpu_mode` and
-`restart_app` (`AppHandle::restart`) so the new webview arguments take effect.
+for Dedicated GPU, and neither for Auto. The app also passes a WebGL
+`powerPreference` to PIXI on every platform. Changing the mode in the UI calls
+`set_gpu_mode` and `restart_app` (`AppHandle::restart`) so the new webview
+arguments take effect.
 
 `src/backend.ts` holds the typed `invoke` wrappers around the commands:
 `list_models`, `upload_model`, `delete_model`, `get_gpu_mode`, `set_gpu_mode`,
 `restart_app`, `start_session`, `stop_session`, `push_session_params`.
 
-The panel's bottom **Settings** toggle expands the Theme picker (stored in
-`localStorage`) and the GPU picker (persisted by the shell in `gpu.txt`).
+The **Settings** toggle at the bottom of the panel expands the Theme picker
+(stored in `localStorage`) and the GPU picker (persisted by the shell in
+`gpu.txt`).
 
 The webview auto-allows camera and microphone permission requests; the two
 checkboxes are the user's explicit consent.
@@ -148,10 +178,11 @@ checkboxes are the user's explicit consent.
 
 ## Tests
 
-- `bun test` — `test/params.test.ts`, `test/mouth.test.ts`,
+- `bun test`: `test/params.test.ts`, `test/mouth.test.ts`,
   `test/presets.test.ts`, `test/gpu.test.ts`.
-- `cd src-tauri && cargo test` — import, path-safety, list/save/delete in
+- `cd src-tauri && cargo test`: import, path-safety, list/save/delete in
   `models.rs`; preset and GPU setting helpers in `lib.rs`.
+- `cd src-tauri && cargo test -p vtube-engine`: wasm renderer framing tests.
 
 ## Adding a feature
 
