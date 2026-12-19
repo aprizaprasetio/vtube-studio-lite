@@ -1,6 +1,6 @@
 [package]
 name = "voidtube-studio-lite"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lightweight Live2D model viewer that streams to OBS without eating your device"
 edition = "2021"
 license = "MIT"
