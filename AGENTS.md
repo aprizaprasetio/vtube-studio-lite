@@ -22,6 +22,23 @@ Big change (build config, dependencies, Rust shell, session server, anything tha
 bun run build                 # Vite build; fetches public/vendor/ assets if missing
 ```
 
+## CI
+
+Automated checks:
+
+- `codeql.yml`: CodeQL SAST for `src/` (TypeScript) and `src-tauri/` (Rust). Rust
+  runs with `build-mode: none`, so it needs no WebKit packages. Runs on PRs,
+  `main` and weekly.
+- `dependency-review.yml`: reads the lockfile diff (`bun.lock`, `Cargo.lock`) on
+  every PR and fails on moderate or higher advisories. Keep it next to CodeQL;
+  CodeQL finds bugs in source, it does not look up package versions. This is the
+  check that stops a vulnerable dependency before merge, where Dependabot alerts
+  only fire after it is on `main`.
+- `security.yml`: `bun audit` and `cargo audit` on PRs, `main` and weekly. It
+  catches advisories published after a dependency already landed.
+- `dependabot.yml`: weekly version-update PRs. Dependabot alerts and security
+  updates come from repo settings, not this file.
+
 ## Skills
 
 This repo vendors two agent skills in `.agents/skills/`. Use them; don't improvise around them.
