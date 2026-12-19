@@ -22,6 +22,17 @@ Big change (build config, dependencies, Rust shell, session server, anything tha
 bun run build                 # Vite build; fetches public/vendor/ assets if missing
 ```
 
+## Skills
+
+This repo vendors two agent skills in `.agents/skills/`. Use them; don't improvise around them.
+
+- **Commits.** Every commit message comes from the `conventional-commit` skill
+  (`.agents/skills/conventional-commit/SKILL.md`): `type(scope): summary`.
+- **Writing.** README, docs, release notes, status text, code comments and any
+  user-facing copy go through the `anti-ai-slop-writing` skill
+  (`.agents/skills/anti-ai-slop-writing/SKILL.md`). Load its banned-word list from
+  `.agents/skills/anti-ai-slop-writing/references/banned-words.md` before you write.
+
 ## Rules
 
 - Don't add a dependency for a few lines; the stdlib or an installed package is enough.
