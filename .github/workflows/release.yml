@@ -24,6 +24,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # notes live in .github/release-notes/<tag>.md
+      - name: Release notes
+        id: notes
+        shell: bash
+        run: |
+          file=".github/release-notes/$GITHUB_REF_NAME.md"
+          if [ ! -f "$file" ]; then
+            echo "missing release notes: $file" >&2
+            exit 1
+          fi
+          {
+            echo "body<<RELEASE_NOTES_EOF"
+            cat "$file"
+            echo "RELEASE_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -49,11 +65,28 @@ jobs:
         if: matrix.platform == 'macos-latest'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
+      - name: Add wasm target
+        run: rustup target add wasm32-unknown-unknown
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
 
       - run: bun install --frozen-lockfile
+
+      - name: Install wasm-bindgen
+        run: cargo install wasm-bindgen-cli --version 0.2.130
+
+      - name: Build the Ayagami wasm renderer
+        run: bun run wasm
+
+      # the app window still needs Cubism Core; the frontend no longer fetches it
+      - name: Vendor Live2D Cubism Core
+        shell: bash
+        run: |
+          mkdir -p public/vendor
+          curl -fsSL -o public/vendor/live2dcubismcore.min.js \
+            https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js
 
       - uses: tauri-apps/tauri-action@v0
         env:
@@ -61,21 +94,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'VoidTube Studio Lite v__VERSION__'
-          releaseBody: |
-            Pick the installer for your OS:
-
-            - Windows: `.exe` (NSIS installer) or `.msi`
-            - macOS: universal `.dmg` (Apple silicon and Intel)
-            - Linux: `.AppImage` or `.deb`
-
-            Builds are unsigned, so SmartScreen or Gatekeeper may warn.
-
-            Requirements: Windows 10/11, macOS 10.13+, or Linux with
-            WebKitGTK 4.1 (Ubuntu 22.04+, Debian 12+); WebGL2-capable GPU.
-            Webcam and microphone are optional.
-
-            See the [README](https://github.com/aprizaprasetio/vtube-studio-lite#download)
-            for requirements and usage.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
