@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { lookToParams, measurePose, poseToParams } from '../src/params';
+import { lookToParams, measurePose, poseToParams, restingFaceParams } from '../src/params';
 
 // 478-point MediaPipe mesh is mostly unused here; only indices 1, 33 and 263 matter.
 const face = (eyeAx: number, eyeAy: number, eyeBx: number, eyeBy: number, noseX: number, noseY: number) => {
@@ -48,6 +48,23 @@ describe('lookToParams', () => {
     expect(lookToParams(-0.5, 0)).toMatchObject({ ParamAngleX: -15, ParamEyeBallX: -0.5 });
     expect(lookToParams(0, 1)).toMatchObject({ ParamAngleY: 30, ParamEyeBallY: 1 });
     expect(lookToParams(1, 1).ParamAngleZ).toBe(-30);
+  });
+});
+
+describe('restingFaceParams', () => {
+  test('closes the mouth and relaxes the brows when tracking stops', () => {
+    expect(restingFaceParams()).toEqual({
+      ParamMouthOpenY: 0,
+      ParamMouthForm: 0,
+      ParamBrowLY: 0,
+      ParamBrowRY: 0,
+    });
+  });
+
+  test('leaves the mouth to the microphone while it runs', () => {
+    const params = restingFaceParams(true);
+    expect(params.ParamMouthOpenY).toBeUndefined();
+    expect(params.ParamMouthForm).toBe(0);
   });
 });
 

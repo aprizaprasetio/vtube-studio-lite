@@ -70,6 +70,7 @@ export async function startTracking(
   }
 
   let stopped = false;
+  let frameFailed = false;
   let lastFrame = -1;
   const tick = () => {
     if (stopped) return;
@@ -77,13 +78,20 @@ export async function startTracking(
       const now = performance.now();
       if (now !== lastFrame) {
         lastFrame = now;
-        const result = landmarker.detectForVideo(video, now);
-        const face = result.faceLandmarks[0];
-        if (face) {
-          const blendshapes: Blendshapes = {};
-          for (const c of result.faceBlendshapes[0]?.categories ?? []) blendshapes[c.categoryName] = c.score;
-          onFace(face, blendshapes);
-        } else {
+        try {
+          const result = landmarker.detectForVideo(video, now);
+          const face = result.faceLandmarks[0];
+          if (face) {
+            const blendshapes: Blendshapes = {};
+            for (const c of result.faceBlendshapes[0]?.categories ?? []) blendshapes[c.categoryName] = c.score;
+            onFace(face, blendshapes);
+          } else {
+            onFace(null, {});
+          }
+        } catch (err) {
+          // a dropped frame must not end the loop; report once and keep going
+          if (!frameFailed) console.error('Face tracking frame failed', err);
+          frameFailed = true;
           onFace(null, {});
         }
       }
@@ -96,9 +104,11 @@ export async function startTracking(
     video,
     playbackBlocked,
     stop() {
+      if (stopped) return;
       stopped = true;
       landmarker.close();
       stream.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
     },
   };
 }

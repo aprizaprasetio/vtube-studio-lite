@@ -3,7 +3,7 @@ import { Live2DModel } from 'pixi-live2d-display/cubism4';
 import type { Cubism4InternalModel } from 'pixi-live2d-display/cubism4';
 import { startTracking, type Tracker } from './tracking';
 import { startMicrophone, type Microphone } from './mouth';
-import { lookToParams, measurePose, poseToParams, ALL_PARAMS, PARAM_KEYS, type Blendshapes, type Landmark, type LookId, type ParamId, type Pose } from './params';
+import { lookToParams, measurePose, poseToParams, restingFaceParams, ALL_PARAMS, PARAM_KEYS, type Blendshapes, type Landmark, type LookId, type ParamId, type Pose } from './params';
 import { placement, toPreset, type Preset } from './presets';
 import { deleteModel, getGpuMode, listModels, pushSessionParams, restartApp, setGpuMode, startSession as startSessionCmd, stopSession as stopSessionCmd, uploadModel, type ModelMeta } from './backend';
 import { powerPreference, toGpuMode, type GpuMode } from './gpu';
@@ -126,6 +126,10 @@ function start(gpuMode: GpuMode): void {
   let modelSize = { width: 1, height: 1 };
   let paramIds = new Set<ParamId | LookId>();
   let tracking: Tracker | null = null;
+  // bumped on every start/stop so a slow start cannot resurrect a cancelled tracker
+  let trackingToken = 0;
+  // the model's own eye blink, paused while the webcam drives the eyes
+  let autoBlink: Cubism4InternalModel['eyeBlink'];
   let microphone: Microphone | null = null;
   let baseline: Baseline | null = null; // averaged neutral pose, captured after tracking starts
   const current: Partial<Record<ParamId | LookId, number>> = {};
@@ -245,6 +249,15 @@ function start(gpuMode: GpuMode): void {
       fit();
       const core = model.internalModel.coreModel;
       paramIds = new Set(ALL_PARAMS.filter((id) => core.getParameterIndex(id) >= 0));
+      autoBlink = next.internalModel.eyeBlink;
+      if (tracking) {
+        // the webcam owns the eyes; stop the model's blink from overwriting them
+        next.internalModel.eyeBlink = undefined;
+      } else if (autoBlink) {
+        // let the model blink again instead of pinning it to stale webcam values
+        delete current.ParamEyeLOpen;
+        delete current.ParamEyeROpen;
+      }
       model.internalModel.on('afterMotionUpdate', applyTrackedParams);
       localStorage.setItem('voidtube:last', entry.id);
       renderList(cached, entry.id);
@@ -292,37 +305,64 @@ function start(gpuMode: GpuMode): void {
     if (text !== trackingStatus) setStatus((trackingStatus = text));
   }
 
+  function stopTracking(): void {
+    trackingToken++;
+    tracking?.stop();
+    tracking = null;
+    trackingStatus = '';
+    baseline = null;
+    previewEl.srcObject = null;
+    previewEl.onplay = null;
+    previewEl.controls = false;
+    syncPreview();
+    // hand the face back: eyes to the model's blink (or open when it has none),
+    // mouth and brows to rest
+    if (model && autoBlink) {
+      delete current.ParamEyeLOpen;
+      delete current.ParamEyeROpen;
+      model.internalModel.eyeBlink = autoBlink;
+    } else {
+      current.ParamEyeLOpen = 1;
+      current.ParamEyeROpen = 1;
+    }
+    Object.assign(current, restingFaceParams(microphone !== null));
+    applyTrackedParams();
+    setStatus(microphone ? 'Mouth sync active' : '');
+  }
+
   trackEl.addEventListener('change', async () => {
     if (!trackEl.checked) {
-      tracking?.stop();
-      tracking = null;
-      trackingStatus = '';
-      baseline = null;
-      previewEl.srcObject = null;
-      syncPreview();
-      setStatus(microphone ? 'Mouth sync active' : '');
+      stopTracking();
       return;
     }
+    const token = ++trackingToken;
     setStatus('Starting camera…');
     try {
-      tracking = await startTracking(onFace, cameraEl.value || undefined);
-      previewEl.srcObject = tracking.video.srcObject;
+      const started = await startTracking(onFace, cameraEl.value || undefined);
+      // the user may have unchecked, or started another tracker, while this one loaded
+      if (token !== trackingToken || !trackEl.checked) {
+        started.stop();
+        return;
+      }
+      tracking = started;
+      if (model) model.internalModel.eyeBlink = undefined;
+      previewEl.srcObject = started.video.srcObject;
       syncPreview();
-      previewEl.controls = tracking.playbackBlocked;
-      if (tracking.playbackBlocked) {
+      previewEl.controls = started.playbackBlocked;
+      if (started.playbackBlocked) {
         // without playback the stream never advances its frame, so detection reads one frozen picture
         setStatus('Camera is on, but the webview blocked autoplay — press play on the preview.');
-        previewEl.onplay = () => { void tracking?.video.play().catch(() => {}); };
+        previewEl.onplay = () => { void started.video.play().catch(() => {}); };
       } else {
         void previewEl.play();
         setStatus('Getting a fix on your face…');
       }
       void refreshDevices();
     } catch (err) {
+      if (token !== trackingToken) return;
       console.error(err);
+      stopTracking();
       trackEl.checked = false;
-      tracking = null;
-      trackingStatus = '';
       syncDeviceFields();
       setStatus(`Tracking failed: ${err instanceof Error ? err.message : String(err)}`);
     }

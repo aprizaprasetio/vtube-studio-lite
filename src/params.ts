@@ -24,6 +24,20 @@ export const PARAM_KEYS = [
 export type ParamId = (typeof PARAM_KEYS)[number];
 export type Params = Record<ParamId, number>;
 
+/**
+ * Values that put the mouth and brows back at rest when face tracking stops.
+ * The eyes are left out: the model's own blink takes them back (or the caller
+ * parks them open when the model has no blink group).
+ */
+export function restingFaceParams(keepMouth = false): Partial<Params> {
+  return {
+    ParamMouthForm: 0,
+    ParamBrowLY: 0,
+    ParamBrowRY: 0,
+    ...(keepMouth ? {} : { ParamMouthOpenY: 0 }),
+  };
+}
+
 // the head and eyes follow the pointer; ParamAngleX/Y/Z are shared with face tracking
 const LOOK_KEYS = [
   'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
