@@ -106,7 +106,10 @@ App data directory: `%APPDATA%\com.voidtube.viewer` (Windows),
 - `src/viewer.ts` polls `/params` every 33 ms and applies the same values in its
   own `afterMotionUpdate`, so both renderers stay in sync without the browser
   source reading the devices. It pauses its own eye blink whenever the payload
-  carries tracked eye values.
+  carries tracked eye values. The page also follows the cursor in its own
+  window: once it has seen a pointer it overrides `ParamEyeBallX/Y` (and the head
+  and body angles when the payload says face tracking is off), so the pointer
+  works in the browser source; before that it shows the app's pushed look-at.
 
 `src/presets.ts` holds the framing math: `scale = min(screen / model) * zoom`,
 centered horizontally, vertically offset by `anchorY`, then multiplied by the
@@ -121,7 +124,7 @@ the socket asynchronously.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /params` | Latest `{ preset, params, zoom, offset }` snapshot. |
+| `GET /params` | Latest `{ preset, params, zoom, offset, tracking }` snapshot. |
 | `GET /api/models` | Model list for the viewer. |
 | `GET /files/<id>/<path>` | One file inside an unpacked model. |
 | `GET /<asset>` | The built viewer page and its assets, from Tauri's asset resolver. |

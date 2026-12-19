@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { lookToParams, measurePose, poseToParams, restingFaceParams } from '../src/params';
+import { lookToParams, measurePose, pointerLook, poseToParams, restingFaceParams } from '../src/params';
 
 // 478-point MediaPipe mesh is mostly unused here; only indices 1, 33 and 263 matter.
 const face = (eyeAx: number, eyeAy: number, eyeBx: number, eyeBy: number, noseX: number, noseY: number) => {
@@ -35,6 +35,17 @@ describe('measurePose', () => {
   test('head tilt is a signed roll in radians', () => {
     expect(measurePose(face(0.4, 0.5, 0.6, 0.55, 0.5, 0.6)).roll).toBeCloseTo(0.25, 1);
     expect(measurePose(face(0.4, 0.55, 0.6, 0.5, 0.5, 0.6)).roll).toBeCloseTo(-0.25, 1);
+  });
+});
+
+describe('pointerLook', () => {
+  test('maps a pointer position to an offset from the centre', () => {
+    // 400x400 view, half = 200: the centre is zero, the corners saturate at +-1
+    expect(pointerLook(200, 200, 400, 400)).toEqual({ x: 0, y: 0 });
+    expect(pointerLook(400, 200, 400, 400)).toEqual({ x: 1, y: 0 });
+    expect(pointerLook(300, 100, 400, 400)).toEqual({ x: 0.5, y: 0.5 });
+    // outside the view still clamps to the parameter range
+    expect(pointerLook(-500, 900, 400, 400)).toEqual({ x: -1, y: -1 });
   });
 });
 

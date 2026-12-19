@@ -68,6 +68,16 @@ export function measurePose(face: Landmark[]): Pose {
   };
 }
 
+/** Pointer position in view pixels to an offset from the centre, each in -1..1. */
+export function pointerLook(px: number, py: number, width: number, height: number): { x: number; y: number } {
+  const half = Math.min(width, height) / 2 || 1;
+  return {
+    x: clamp((px - width / 2) / half, -1, 1),
+    // screen y grows down, the parameters grow up
+    y: clamp((height / 2 - py) / half, -1, 1),
+  };
+}
+
 /** Pointer offset from the centre of the view, each in -1..1, to the look-at parameters. */
 export function lookToParams(x: number, y: number): Record<LookId, number> {
   return {

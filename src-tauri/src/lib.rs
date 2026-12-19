@@ -180,6 +180,7 @@ fn start_session(
         params: serde_json::json!({}),
         zoom: 1.0,
         offset: [0.0, 0.0],
+        tracking: false,
     }));
 
     let thread_app = app.clone();
@@ -213,6 +214,7 @@ fn push_session_params(
     zoom: f64,
     offset_x: f64,
     offset_y: f64,
+    tracking: bool,
 ) -> Result<(), String> {
     let active = state.0.lock().map_err(|_| "Session state poisoned")?;
     let Some(session) = active.as_ref() else {
@@ -226,6 +228,7 @@ fn push_session_params(
     snapshot.params = params;
     snapshot.zoom = zoom;
     snapshot.offset = [offset_x, offset_y];
+    snapshot.tracking = tracking;
     Ok(())
 }
 

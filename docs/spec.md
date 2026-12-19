@@ -55,7 +55,7 @@ VoidTube Studio Lite exists for that gap: it runs locally, and setup is short.
 | Library | Model list, newest first; click to load; `✕` deletes. Persists across restarts. |
 | Render | PIXI + `pixi-live2d-display` draw the model in a native window with a transparent background. |
 | Scale presets | **Full body**, **Half body**, **Bust up** and **Custom**; Custom reveals a scale slider/number (20-300%). Drag-to-move position always applies; **Reset position** appears after you move the model and recenters it. |
-| Pointer look-at | Head and eyes follow the pointer anywhere in the window. Face tracking takes over head angle while it is on. |
+| Pointer look-at | Head and eyes follow the pointer anywhere in the app window, and in the session page's own window while a session runs. Face tracking takes over head angle while it is on. |
 | Face tracking | MediaPipe `FaceLandmarker` on the webcam: head angle, blinks, brows and mouth. Smoothed, with an averaged neutral baseline captured at start. |
 | Mouth sync | Microphone loudness drives `ParamMouthOpenY`. Works with or without face tracking, and takes over the mouth while enabled. |
 | Devices | The app shows the camera picker while **Face tracking** is on, and the microphone picker while **Mouth** is on; "Default" means the OS default. It remembers your choices. |
@@ -93,7 +93,9 @@ apply them the same way, and both remember them across restarts.
    source size to your camera frame (e.g. 640×640 for Bust up). The page
    background is transparent, so the model composites over the scene.
 4. The app keeps the camera and microphone and pushes face/mouth parameters to
-   the page, so the streamed output matches what the app is tracking.
+   the page, so the streamed output matches what the app is tracking. The page
+   follows the cursor in its own window; until it sees one it mirrors the app's
+   pointer.
 5. Press **Stop session** to bring the in-app preview back. Changing the model
    or view requires stopping the session, changing it, and refreshing the
    browser source with the new URL.

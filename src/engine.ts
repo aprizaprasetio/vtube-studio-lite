@@ -1,5 +1,6 @@
 // Ayagami renderer for the session viewer (`?engine=wasm`). Run `bun run wasm` first.
 import type { ModelMeta } from './backend';
+import { lookToParams, pointerLook } from './params';
 import { placement, toPreset, type Preset } from './presets';
 
 interface ParamsSnapshot {
@@ -7,6 +8,7 @@ interface ParamsSnapshot {
   params?: Record<string, number>;
   zoom?: number;
   offset?: number[];
+  tracking?: boolean;
 }
 
 interface Model3 {
@@ -99,6 +101,15 @@ export async function startWasmEngine(
   const modelWidth = engine.model_width();
   const modelHeight = engine.model_height();
 
+  // the session page follows its own cursor; until it sees one, it keeps the app's
+  let tracking = false;
+  const look = { x: 0, y: 0 };
+  let lookTo: { x: number; y: number } | null = null;
+  window.addEventListener('pointermove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    lookTo = pointerLook(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
+  });
+
   const fit = () => {
     const { width, height } = cssSize();
     const at = placement(preset, width, height, modelWidth, modelHeight, framing.zoom, framing.ox, framing.oy);
@@ -119,6 +130,7 @@ export async function startWasmEngine(
       if (!res.ok) return;
       const data = (await res.json()) as ParamsSnapshot;
       for (const [id, value] of Object.entries(data.params ?? {})) engine.set_param(id, value);
+      tracking = data.tracking === true;
       const next = toPreset(data.preset);
       const zoom = Number(data.zoom) || 1;
       const ox = Number(data.offset?.[0]) || 0;
@@ -138,6 +150,19 @@ export async function startWasmEngine(
 
   const frame = () => {
     try {
+      if (lookTo) {
+        look.x += (lookTo.x - look.x) * 0.25;
+        look.y += (lookTo.y - look.y) * 0.25;
+        const p = lookToParams(look.x, look.y);
+        engine.set_param('ParamEyeBallX', p.ParamEyeBallX);
+        engine.set_param('ParamEyeBallY', p.ParamEyeBallY);
+        if (!tracking) {
+          engine.set_param('ParamAngleX', p.ParamAngleX);
+          engine.set_param('ParamAngleY', p.ParamAngleY);
+          engine.set_param('ParamAngleZ', p.ParamAngleZ);
+          engine.set_param('ParamBodyAngleX', p.ParamBodyAngleX);
+        }
+      }
       engine.frame();
     } catch (err) {
       console.error(err);

@@ -12,6 +12,7 @@ pub struct Snapshot {
     pub params: serde_json::Value,
     pub zoom: f64,
     pub offset: [f64; 2],
+    pub tracking: bool,
 }
 
 pub struct Active {
@@ -75,7 +76,8 @@ pub fn serve(
                 "preset": snap.preset,
                 "params": snap.params,
                 "zoom": snap.zoom,
-                "offset": snap.offset
+                "offset": snap.offset,
+                "tracking": snap.tracking
             });
             respond(200, "application/json", body.to_string().into_bytes())
         } else if path == "/api/models" {

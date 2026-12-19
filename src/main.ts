@@ -3,7 +3,7 @@ import { Live2DModel } from 'pixi-live2d-display/cubism4';
 import type { Cubism4InternalModel } from 'pixi-live2d-display/cubism4';
 import { startTracking, type Tracker } from './tracking';
 import { startMicrophone, type Microphone } from './mouth';
-import { lookToParams, measurePose, poseToParams, restingFaceParams, ALL_PARAMS, PARAM_KEYS, type Blendshapes, type Landmark, type LookId, type ParamId, type Pose } from './params';
+import { lookToParams, measurePose, pointerLook, poseToParams, restingFaceParams, ALL_PARAMS, PARAM_KEYS, type Blendshapes, type Landmark, type LookId, type ParamId, type Pose } from './params';
 import { placement, toPreset, type Preset } from './presets';
 import { deleteModel, getGpuMode, listModels, pushSessionParams, restartApp, setGpuMode, startSession as startSessionCmd, stopSession as stopSessionCmd, uploadModel, type ModelMeta } from './backend';
 import { powerPreference, toGpuMode, type GpuMode } from './gpu';
@@ -204,13 +204,7 @@ function start(gpuMode: GpuMode): void {
   let lookTo = { x: 0, y: 0 };
   window.addEventListener('pointermove', (event) => {
     const rect = app.view.getBoundingClientRect();
-    const half = Math.min(rect.width, rect.height) / 2 || 1;
-    const clamp = (v: number) => Math.min(1, Math.max(-1, v));
-    lookTo = {
-      x: clamp((event.clientX - rect.left - rect.width / 2) / half),
-      // screen y grows down, the parameters grow up
-      y: clamp((rect.height / 2 - (event.clientY - rect.top)) / half),
-    };
+    lookTo = pointerLook(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
   });
   app.ticker.add(() => {
     look.x += (lookTo.x - look.x) * 0.25;
@@ -441,7 +435,7 @@ function start(gpuMode: GpuMode): void {
       renderList(cached, modelId);
       document.body.classList.add('session');
       pushTimer = window.setInterval(() => {
-        void pushSessionParams(presetValue(), current, zoomFactor(), offset.x, offset.y);
+        void pushSessionParams(presetValue(), current, zoomFactor(), offset.x, offset.y, tracking !== null);
       }, 33);
     } catch (err) {
       setStatus(`Session failed: ${err instanceof Error ? err.message : String(err)}`);

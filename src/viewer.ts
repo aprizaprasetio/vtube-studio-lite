@@ -1,5 +1,6 @@
 import type { Application } from 'pixi.js';
 import type { Cubism4InternalModel, Live2DModel as Live2DModelClass } from 'pixi-live2d-display/cubism4';
+import { lookToParams, pointerLook } from './params';
 import { placement, toPreset, type Preset } from './presets';
 import type { ModelMeta } from './backend';
 
@@ -14,6 +15,8 @@ const modelId = query.get('id');
 let preset: Preset = toPreset(query.get('preset'));
 let framing = { zoom: 1, ox: 0, oy: 0 };
 let tracked: Record<string, number> = {};
+// face tracking drives the head, so the pointer only moves the eyes then
+let tracking = false;
 let autoBlink: Cubism4InternalModel['eyeBlink'];
 
 function showError(message: string): void {
@@ -73,6 +76,19 @@ async function start(): Promise<void> {
   let model: Model | null = null;
   let modelSize = { width: 1, height: 1 };
 
+  // the session page follows its own cursor; until it sees one, it keeps the app's
+  const look = { x: 0, y: 0 };
+  let lookTo: { x: number; y: number } | null = null;
+  window.addEventListener('pointermove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    lookTo = pointerLook(event.clientX - rect.left, event.clientY - rect.top, rect.width, rect.height);
+  });
+  app.ticker.add(() => {
+    if (!lookTo) return;
+    look.x += (lookTo.x - look.x) * 0.25;
+    look.y += (lookTo.y - look.y) * 0.25;
+  });
+
   function fit(): void {
     if (!model) return;
     const { width, height } = app.screen;
@@ -87,6 +103,15 @@ async function start(): Promise<void> {
     if (!model) return;
     const core = model.internalModel.coreModel;
     for (const [id, value] of Object.entries(tracked)) core.setParameterValueById(id, value);
+    if (!lookTo) return;
+    const p = lookToParams(look.x, look.y);
+    core.setParameterValueById('ParamEyeBallX', p.ParamEyeBallX);
+    core.setParameterValueById('ParamEyeBallY', p.ParamEyeBallY);
+    if (tracking) return;
+    core.setParameterValueById('ParamAngleX', p.ParamAngleX);
+    core.setParameterValueById('ParamAngleY', p.ParamAngleY);
+    core.setParameterValueById('ParamAngleZ', p.ParamAngleZ);
+    core.setParameterValueById('ParamBodyAngleX', p.ParamBodyAngleX);
   }
 
   // the app drives the eyes while it tracks a face; the model's own blink would
@@ -104,7 +129,7 @@ async function start(): Promise<void> {
       return;
     }
     const url = `/files/${entry.id}/${entry.model.split('/').map(encodeURIComponent).join('/')}`;
-    // the app owns the pointer look-at and pushes it as parameters, so no hit-testing here
+    // look-at comes from the pointer here and from pushed parameters, not hit-testing
     model = (await Live2DModel.from(url, { autoInteract: false })) as unknown as Model;
     modelSize = {
       width: model.internalModel.width / model.scale.x,
@@ -127,8 +152,9 @@ async function start(): Promise<void> {
     try {
       const res = await fetch('/params', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = await res.json() as { preset?: Preset; params?: Record<string, number>; zoom?: number; offset?: number[] };
+      const data = await res.json() as { preset?: Preset; params?: Record<string, number>; zoom?: number; offset?: number[]; tracking?: boolean };
       tracked = data.params ?? {};
+      tracking = data.tracking === true;
       syncAutoBlink();
       const next: Preset = toPreset(data.preset);
       const zoom = Number(data.zoom) || 1;

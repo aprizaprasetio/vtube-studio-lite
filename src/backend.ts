@@ -22,5 +22,5 @@ export const stopSession = () => invoke<void>('stop_session');
 export const getGpuMode = () => invoke<GpuMode>('get_gpu_mode');
 export const setGpuMode = (mode: GpuMode) => invoke<GpuMode>('set_gpu_mode', { mode });
 export const restartApp = () => invoke<void>('restart_app');
-export const pushSessionParams = (preset: Preset, params: Partial<Record<string, number>>, zoom: number, offsetX: number, offsetY: number) =>
-  invoke<void>('push_session_params', { preset, params, zoom, offsetX, offsetY });
+export const pushSessionParams = (preset: Preset, params: Partial<Record<string, number>>, zoom: number, offsetX: number, offsetY: number, tracking: boolean) =>
+  invoke<void>('push_session_params', { preset, params, zoom, offsetX, offsetY, tracking });
