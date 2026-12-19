@@ -10,7 +10,7 @@ homepage = "https://github.com/aprizaprasetio/vtube-studio-lite"
 
 [lib]
 name = "voidtube_studio_lite_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -27,3 +27,9 @@ tiny_http = "0.12"
 
 [dev-dependencies]
 tempfile = "3"
+
+[workspace]
+members = ["wasm"]
+# `cargo build` on this package (and `tauri build`) must not compile the wasm renderer.
+default-members = ["."]
+resolver = "2"

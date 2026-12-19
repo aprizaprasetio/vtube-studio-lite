@@ -4,14 +4,11 @@ import { defineConfig } from 'vite';
 
 const local = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
-// Live2D's Cubism Core is proprietary and MediaPipe's wasm/model are big binaries,
-// so they are fetched into public/vendor/ when missing instead of being shipped in the repo.
-// A failed fetch is not fatal: the app shows where to put the file by hand.
+// MediaPipe's wasm and face model are big binaries, so fetch them into
+// public/vendor/ when missing. Live2D's Cubism Core is proprietary: place it
+// there yourself (the app shows where) or use `?engine=wasm`.
+// A failed fetch is not fatal; tracking reports the missing model.
 const downloads: [url: string, file: string][] = [
-  [
-    'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
-    'public/vendor/live2dcubismcore.min.js',
-  ],
   [
     'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
     'public/vendor/face_landmarker.task',

@@ -1,0 +1,22 @@
+[package]
+name = "vtube-engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Ayagami renderer for the VoidTube Studio Lite session viewer"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ayagami = "0.2"
+ayagami-render = "0.2"
+glam = "0.33"
+js-sys = "0.3"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+wgpu = { version = "29", features = ["webgl"] }
+
+[dependencies.web-sys]
+version = "0.3"
+features = ["HtmlCanvasElement"]

@@ -15,6 +15,7 @@
     "start": "tauri dev",
     "dev": "vite",
     "build": "vite build",
+    "wasm": "cargo build --release -p vtube-engine --manifest-path src-tauri/Cargo.toml --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir public/wasm --out-name vtube_engine src-tauri/target/wasm32-unknown-unknown/release/vtube_engine.wasm",
     "tauri": "tauri",
     "lint": "bun check",
     "test": "bun test"
