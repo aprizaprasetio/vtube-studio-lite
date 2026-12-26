@@ -88,7 +88,7 @@ jobs:
           curl -fsSL -o public/vendor/live2dcubismcore.min.js \
             https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
